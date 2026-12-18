@@ -14,6 +14,14 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * Mobile app support for mod_msteams.
+ *
+ * @package    mod_msteams
+ * @copyright  2020 Robert Schrenk
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 defined('MOODLE_INTERNAL') || die();
 
 $addons = array(
@@ -21,16 +29,16 @@ $addons = array(
         'handlers' => array( // Different places where the plugin will display content.
             'coursemsteams' => array(
                 'delegate'    => 'CoreCourseModuleDelegate', // Delegate (where to display the link to the plugin).
-                'method'      => 'mobile_course_view', // Main function in
+                'method'      => 'mobile_course_view', // Method of \mod_msteams\output\mobile.
                 'displaydata' => array(
-                    'icon'  => $CFG->wwwroot . '/mod/msteams/pix/icon.svg',
+                    'icon'  => $CFG->wwwroot . '/mod/msteams/pix/monologo.svg',
                     'class' => '',
                 ),
             ),
-            'lang' => array(
-                array('invalidstoredurl', 'mod_msteams'),
-                array('externalurl', 'mod_msteams'),
-            ),
-        )
+        ),
+        'lang' => array(
+            array('invalidstoredurl', 'mod_msteams'),
+            array('externalurl', 'mod_msteams'),
+        ),
     )
 );

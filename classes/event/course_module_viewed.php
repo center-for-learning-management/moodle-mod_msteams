@@ -49,6 +49,11 @@ class course_module_viewed extends \core\event\course_module_viewed {
         $this->data['edulevel'] = self::LEVEL_PARTICIPATING;
     }
 
+    /**
+     * Returns the object id mapping for restore.
+     *
+     * @return array
+     */
     public static function get_objectid_mapping() {
         return array('db' => 'msteams', 'restore' => 'msteams');
     }

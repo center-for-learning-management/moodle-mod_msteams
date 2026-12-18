@@ -15,6 +15,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
+ * Upgrade steps for mod_msteams.
+ *
  * @package    mod_msteams
  * @copyright  2020 Zentrum für Lernmanagement (http://www.lernmanagement.at)
  * @author     Robert Schrenk
@@ -23,6 +25,12 @@
 
 defined('MOODLE_INTERNAL') || die;
 
+/**
+ * Runs the upgrade steps.
+ *
+ * @param int $oldversion Installed version.
+ * @return bool
+ */
 function xmldb_msteams_upgrade($oldversion) {
     global $DB;
     $dbman = $DB->get_manager();

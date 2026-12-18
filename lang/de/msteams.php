@@ -16,7 +16,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Strings for component 'msteams', language 'de', branch 'MOODLE_39_STABLE'
+ * German strings for mod_msteams.
  *
  * @package    mod_msteams
  * @copyright  1999 onwards Martin Dougiamas  {@link http://moodle.com} (mod_url)

@@ -16,7 +16,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * MS Teams module admin settings and defaults
+ * Admin settings for mod_msteams.
  *
  * @package    mod_msteams
  * @copyright  2020 Center for Learning Management (www.lernmanagement.at)
@@ -28,8 +28,9 @@ defined('MOODLE_INTERNAL') || die;
 
 if ($ADMIN->fulltree) {
     require_once("$CFG->libdir/resourcelib.php");
+    require_once("$CFG->dirroot/mod/msteams/lib.php");
 
-    //--- modedit defaults -----------------------------------------------------------------------------------
+    // Activity defaults.
     $settings->add(new admin_setting_heading('urlmodeditdefaults', get_string('modeditdefaults', 'admin'), get_string('condifmodeditdefaults', 'admin')));
 
     // Meeting application link.
@@ -42,4 +43,10 @@ if ($ADMIN->fulltree) {
                                               $desc,
                                               $default);
     $settings->add($setting);
+
+    // Hosts allowed for the meeting link, one per line.
+    $settings->add(new admin_setting_configtextarea('msteams/allowedhosts',
+        new lang_string('allowedhosts', 'msteams'),
+        new lang_string('allowedhosts_desc', 'msteams'),
+        MSTEAMS_DEFAULT_ALLOWED_HOSTS, PARAM_TEXT, 40, 5));
 }
