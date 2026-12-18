@@ -16,7 +16,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * MS Teams configuration form
+ * Activity settings form for mod_msteams.
  *
  * @package    mod_msteams
  * @copyright  2020 Center for Learning Management (www.lernmanagement.at)
@@ -26,26 +26,53 @@
 
 defined('MOODLE_INTERNAL') || die;
 
-require_once ($CFG->dirroot.'/course/moodleform_mod.php');
+require_once($CFG->dirroot.'/course/moodleform_mod.php');
+require_once($CFG->dirroot.'/mod/msteams/lib.php');
 
+/**
+ * Activity settings form.
+ */
 class mod_msteams_mod_form extends moodleform_mod {
+
+    /**
+     * Defines the form elements.
+     */
     function definition() {
-        global $CFG, $DB, $PAGE, $USER;
+        global $CFG, $PAGE;
 
         $mform = $this->_form;
 
-        $config = get_config('msteams');
-        $url = $config->meetingapplink . '?url=' . rawurlencode($CFG->wwwroot) . '&local=' . $USER->lang;
+        // Meetings app. Once the meeting is created, the app loads tiny_teamsmeeting's result.php with a
+        // signed token, and that page posts the link to this form (see amd/src/main.js).
+        $appurl = trim((string)get_config('msteams', 'meetingapplink'));
+        if ($appurl === '') {
+            $appurl = trim((string)get_config('tiny_teamsmeeting', 'meetingapplink'));
+        }
+        if ($appurl !== '' && clean_param($appurl, PARAM_URL) === $appurl && str_starts_with($appurl, 'https://')) {
+            $iframeurl = new moodle_url($appurl, [
+                'url' => $CFG->wwwroot,
+                'locale' => current_language(),
+                'msession' => \tiny_teamsmeeting\token::generate(current_language()),
+                'editor' => 'tiny',
+                'courseid' => $this->get_course()->id,
+                'previewmode' => 'options',
+            ]);
+            $html = html_writer::tag('iframe', '', [
+                'id' => 'meetingapp',
+                'class' => 'hidden',
+                'src' => $iframeurl->out(false),
+                'width' => '100%',
+                'height' => '500',
+                // The app gets the site URL as a parameter, so no referrer is sent.
+                'referrerpolicy' => 'no-referrer',
+                'title' => get_string('modulename', 'msteams'),
+            ]);
+            $html .= html_writer::tag('p', get_string('urlsuccessfullycreated', 'mod_msteams'),
+                ['id' => 'meetingsuccess', 'class' => 'alert alert-success hidden']);
+            $mform->addElement('html', $html);
+            $PAGE->requires->js_call_amd('mod_msteams/main', 'meetingcheck', [msteams_allowed_hosts()]);
+        }
 
-        $html = implode("\n", array(
-            '<iframe id="meetingapp" class="hidden" src="' . $url . '" width="100%" height="500"></iframe>',
-            '<iframe id="meetingappcookiehelper" class="hidden" src="' . $CFG->wwwroot . '/mod/msteams/cookie.php" width="100%" height="500"></iframe>',
-            '<p id="meetingsuccess" class="alert alert-success hidden">' . get_string('urlsuccessfullycreated', 'mod_msteams') . '</p>',
-        ));
-        $mform->addElement('html', $html);
-        $PAGE->requires->js_call_amd('mod_msteams/main', 'meetingcheck', array());
-
-        //-------------------------------------------------------
         $mform->addElement('header', 'general', get_string('general', 'form'));
         $mform->addElement('text', 'name', get_string('name'), array('size'=>'48'));
         if (!empty($CFG->formatstringstriptags)) {
@@ -67,16 +94,26 @@ class mod_msteams_mod_form extends moodleform_mod {
         $attributes['rows'] = 5;
         $element->setAttributes($attributes);
 
-        //-------------------------------------------------------
         $this->standard_coursemodule_elements();
 
-        //-------------------------------------------------------
         $this->add_action_buttons();
     }
 
-
+    /**
+     * Checks that the meeting URL is a valid Teams link.
+     *
+     * @param array $data
+     * @param array $files
+     * @return array Errors.
+     */
     function validation($data, $files) {
+        global $CFG;
+        require_once($CFG->dirroot . '/mod/url/locallib.php');
         $errors = parent::validation($data, $files);
+        // The field is read-only only in the browser.
+        if (!msteams_is_valid_url(url_fix_submitted_url((string)($data['externalurl'] ?? '')))) {
+            $errors['externalurl'] = get_string('invalidmeetingurl', 'msteams');
+        }
         return $errors;
     }
 

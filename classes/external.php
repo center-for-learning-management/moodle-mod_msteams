@@ -27,12 +27,20 @@
 
 defined('MOODLE_INTERNAL') || die;
 
-require_once("$CFG->libdir/externallib.php");
+use core_external\external_api;
+use core_external\external_files;
+use core_external\external_format_value;
+use core_external\external_function_parameters;
+use core_external\external_multiple_structure;
+use core_external\external_single_structure;
+use core_external\external_value;
+use core_external\external_warnings;
+use core_external\util;
 
 /**
- * URL external functions
+ * External functions for mod_msteams.
  *
- * @package    mod_url
+ * @package    mod_msteams
  * @category   external
  * @copyright  2015 Juan Leyva <juan@moodle.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -57,7 +65,7 @@ class mod_msteams_external extends external_api {
     /**
      * Trigger the course module viewed event and update the module completion status.
      *
-     * @param int $msteamsid the msteams  instance id
+     * @param int $msteamsid Instance id.
      * @return array of warnings and status result
      * @since Moodle 3.0
      * @throws moodle_exception
@@ -81,7 +89,7 @@ class mod_msteams_external extends external_api {
 
         require_capability('mod/msteams:view', $context);
 
-        // Call the url/lib API.
+        // Trigger the event and mark the activity as viewed.
         msteams_view($msteams, $course, $cm, $context);
 
         $result = array();
@@ -126,10 +134,12 @@ class mod_msteams_external extends external_api {
      * If no list is provided all msteams that the user can view will be returned.
      *
      * @param array $courseids course ids
-     * @return array of warnings and urls
+     * @return array Instances and warnings.
      * @since Moodle 3.3
      */
     public static function get_msteams_by_courses($courseids = array()) {
+        global $CFG;
+        require_once($CFG->dirroot . '/mod/msteams/lib.php');
 
         $warnings = array();
         $returnedmsteams = array();
@@ -148,34 +158,37 @@ class mod_msteams_external extends external_api {
         // Ensure there are courseids to loop through.
         if (!empty($params['courseids'])) {
 
-            list($courses, $warnings) = external_util::validate_courses($params['courseids'], $mycourses);
+            list($courses, $warnings) = util::validate_courses($params['courseids'], $mycourses);
 
-            // Get the urls in this course, this function checks users visibility permissions.
-            // We can avoid then additional validate_context calls.
+            // This checks the user's visibility, so validate_context() is not needed.
             $allteams = get_all_instances_in_courses("msteams", $courses);
             foreach ($allteams as $msteams) {
                 $context = context_module::instance($msteams->coursemodule);
                 // Entry to return.
-                $msteams->name = external_format_string($msteams->name, $context->id);
+                $msteams->name = util::format_string($msteams->name, $context);
 
                 $options = array('noclean' => true);
                 list($msteams->intro, $msteams->introformat) =
-                    external_format_text($msteams->intro, $msteams->introformat, $context->id, 'mod_msteams', 'intro', null, $options);
-                $msteams->introfiles = external_util::get_area_files($context->id, 'mod_msteams', 'intro', false, false);
+                    util::format_text($msteams->intro, $msteams->introformat, $context, 'mod_msteams', 'intro', null, $options);
+                $msteams->introfiles = util::get_area_files($context->id, 'mod_msteams', 'intro', false, false);
+                // Never return a stored URL that is not a valid Teams link.
+                if (!msteams_is_valid_url($msteams->externalurl)) {
+                    $msteams->externalurl = '';
+                }
 
                 $returnedmsteams[] = $msteams;
             }
         }
 
         $result = array(
-            'urls' => $returnedmsteams,
+            'msteams' => $returnedmsteams,
             'warnings' => $warnings
         );
         return $result;
     }
 
     /**
-     * Describes the get_urls_by_courses return value.
+     * Describes the get_msteams_by_courses return value.
      *
      * @return external_single_structure
      * @since Moodle 3.3
@@ -191,7 +204,7 @@ class mod_msteams_external extends external_api {
                             'course' => new external_value(PARAM_INT, 'Course id'),
                             'name' => new external_value(PARAM_RAW, 'URL name'),
                             'intro' => new external_value(PARAM_RAW, 'Summary'),
-                            'introformat' => new external_format_value('intro', 'Summary format'),
+                            'introformat' => new external_format_value('intro'),
                             'introfiles' => new external_files('Files in the introduction text'),
                             'externalurl' => new external_value(PARAM_RAW_TRIMMED, 'External URL'),
                             'timemodified' => new external_value(PARAM_INT, 'Last time the url was modified'),

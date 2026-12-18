@@ -16,7 +16,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * msteams module main user interface
+ * Opens the meeting of an MS Teams activity.
  *
  * @package    mod_msteams
  * @copyright  2020 Robert Schrenk
@@ -29,12 +29,12 @@ require_once("$CFG->dirroot/mod/msteams/lib.php");
 require_once("$CFG->dirroot/mod/url/locallib.php");
 require_once($CFG->libdir . '/completionlib.php');
 
-$id       = optional_param('id', 0, PARAM_INT);        // Course module ID
-$u        = optional_param('u', 0, PARAM_INT);         // teams instance id
+$id       = optional_param('id', 0, PARAM_INT);        // Course module id.
+$u        = optional_param('u', 0, PARAM_INT);         // Instance id.
 $redirect = optional_param('redirect', 0, PARAM_BOOL);
 $forceview = optional_param('forceview', 0, PARAM_BOOL);
 
-if ($u) {  // Two ways to specify the module
+if ($u) {
     $msteam = $DB->get_record('msteams', array('id'=>$u), '*', MUST_EXIST);
     $cm = get_coursemodule_from_instance('msteams', $msteam->id, $msteam->course, false, MUST_EXIST);
 
@@ -54,13 +54,14 @@ msteams_view($msteam, $course, $cm, $context);
 
 $PAGE->set_url('/mod/msteams/view.php', array('id' => $cm->id));
 
-// Make sure URL exists before generating output - some older sites may contain empty urls
-// Do not use PARAM_URL here, it is too strict and does not support general URIs!
+// The mod_url helpers only print the description with their 'printintro' option, which msteams lacks.
+$PAGE->activityheader->set_description(
+    html_is_blank($msteam->intro) ? '' : format_module_intro('msteams', $msteam, $cm->id));
+
+// Only valid Teams links are opened; any other stored URL shows a notice.
 $exturl = trim($msteam->externalurl);
-if (empty($exturl) or $exturl === 'http://') {
+if (!msteams_is_valid_url($exturl)) {
     url_print_header($msteam, $cm, $course);
-    url_print_heading($msteam, $cm, $course);
-    url_print_intro($msteam, $cm, $course);
     notice(get_string('invalidstoredurl', 'msteams'), new moodle_url('/course/view.php', array('id'=>$cm->course)));
     die;
 }
@@ -72,8 +73,7 @@ if ($displaytype == RESOURCELIB_DISPLAY_OPEN) {
 }
 
 if ($redirect && !$forceview) {
-    // coming from course page or msteams index page,
-    // the redirection is needed for completion tracking and logging
+    // From the course or index page: redirect here so completion and logs are recorded.
     $fullurl = str_replace('&amp;', '&', url_get_full_url($msteam, $cm, $course));
 
     if (!course_get_format($course)->has_view_page()) {
@@ -95,4 +95,9 @@ if ($redirect && !$forceview) {
     redirect($fullurl);
 }
 
-url_print_workaround($msteam, $cm, $course);
+// Same output as url_print_workaround(), which would reset the description set above.
+url_print_header($msteam, $cm, $course);
+echo html_writer::div(get_string('clicktoopen', 'url',
+    html_writer::link(new moodle_url(url_get_full_url($msteam, $cm, $course)), format_string($cm->name))),
+    'urlworkaround');
+echo $OUTPUT->footer();

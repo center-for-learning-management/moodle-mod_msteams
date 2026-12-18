@@ -16,7 +16,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * List of MS Teams in course
+ * Lists the MS Teams activities of a course.
  *
  * @package    mod_msteams
  * @copyright  2009 onwards Martin Dougiamas (http://dougiamas.com) (mod_url)
@@ -26,7 +26,7 @@
 
 require('../../config.php');
 
-$id = required_param('id', PARAM_INT); // course id
+$id = required_param('id', PARAM_INT); // Course id.
 
 $course = $DB->get_record('course', array('id'=>$id), '*', MUST_EXIST);
 
@@ -94,15 +94,14 @@ foreach ($msteams as $msteam) {
     $extra = empty($cm->extra) ? '' : $cm->extra;
     $icon = '';
     if (!empty($cm->icon)) {
-        // each url has an icon in 2.0
         $icon = $OUTPUT->pix_icon($cm->icon, get_string('modulename', $cm->modname)) . ' ';
     }
 
-    $class = $msteam->visible ? '' : 'class="dimmed"'; // hidden modules are dimmed
+    $class = $msteam->visible ? '' : 'class="dimmed"'; // Hidden activities are dimmed.
     $table->data[] = array (
         $printsection,
         "<a $class $extra href=\"view.php?id=$cm->id\">".$icon.format_string($msteam->name)."</a>",
-        format_module_intro('msteam', $msteam, $cm->id));
+        format_module_intro('msteams', $msteam, $cm->id));
 }
 
 echo html_writer::table($table);

@@ -16,6 +16,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
+ * Restore steps for mod_msteams.
+ *
  * @package    mod_msteams
  * @subpackage backup-moodle2
  * @copyright  2010 onwards Eloy Lafuente (stronk7) {@link http://stronk7.com} (mod_url)
@@ -24,41 +26,54 @@
  */
 
 /**
- * Define all the restore steps that will be used by the restore_url_activity_task
- */
-
-/**
- * Structure step to restore one url activity
+ * Structure step to restore one MS Teams activity.
  */
 class restore_msteams_activity_structure_step extends restore_activity_structure_step {
 
+    /**
+     * Defines the restore paths.
+     *
+     * @return restore_path_element[]
+     */
     protected function define_structure() {
 
         $paths = array();
         $paths[] = new restore_path_element('msteams', '/activity/msteams');
 
-        // Return the paths wrapped into standard activity structure
+        // Return the paths wrapped in the standard activity structure.
         return $this->prepare_activity_structure($paths);
     }
 
+    /**
+     * Restores the instance record.
+     *
+     * @param array $data
+     */
     protected function process_msteams($data) {
-        global $DB;
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/mod/msteams/lib.php');
 
         $data = (object)$data;
         $oldid = $data->id;
         $data->course = $this->get_courseid();
 
-        // Any changes to the list of dates that needs to be rolled should be same during course restore and course reset.
-        // See MDL-9367.
+        // Keep an invalid URL, since allowed hosts may differ between sites, but log it: it is not used until fixed.
+        if (!msteams_is_valid_url($data->externalurl ?? '')) {
+            $this->log('mod_msteams: activity "' . clean_param($data->name ?? '', PARAM_TEXT) .
+                '" has a meeting URL that is not a valid Teams link; it will not be opened until it is edited.',
+                backup::LOG_WARNING);
+        }
 
-        // insert the url record
         $newitemid = $DB->insert_record('msteams', $data);
-        // immediately after inserting "activity" record, call this
+        // Must be called right after inserting the instance record.
         $this->apply_activity_instance($newitemid);
     }
 
+    /**
+     * Restores the intro files.
+     */
     protected function after_execute() {
-        // Add url related files, no need to match by itemname (just internally handled context)
+        // The intro file area has no itemid.
         $this->add_related_files('mod_msteams', 'intro', null);
     }
 }

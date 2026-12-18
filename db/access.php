@@ -29,8 +29,8 @@ $capabilities = array(
     'mod/msteams:view' => array(
         'captype' => 'read',
         'contextlevel' => CONTEXT_MODULE,
+        // No 'guest' archetype: guests do not get the meeting link.
         'archetypes' => array(
-            'guest' => CAP_ALLOW,
             'user' => CAP_ALLOW,
         )
     ),

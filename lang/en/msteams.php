@@ -16,7 +16,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Strings for component 'msteams', language 'en', branch 'MOODLE_20_STABLE'
+ * English strings for mod_msteams.
  *
  * @package    mod_msteams
  * @copyright  1999 onwards Martin Dougiamas  {@link http://moodle.com} (mod_url)
@@ -68,3 +68,10 @@ $string['msteams:view'] = 'Open MS Teams meeting';
 
 $string['url'] = 'Meeting-URL';
 $string['url_help'] = 'The Meeting-URL is created by using the embedded tool at the top of the form.';
+$string['allowedhosts'] = 'Allowed Teams hosts';
+$string['allowedhosts_desc'] = 'Hosts accepted for the meeting link, one per line. Only https links on these hosts can be saved, opened or shown in the app.';
+$string['invalidmeetingurl'] = 'The meeting URL must be an https link to a Microsoft Teams meeting.';
+$string['page-mod-msteams-x'] = 'Any MS Teams module page';
+$string['privacy:metadata:msteamsapp:userid'] = 'The user id, inside a signed token that expires after two hours, so the meetings app can return the created meeting to Moodle';
+$string['privacy:metadata:msteamsapp:courseid'] = 'The id of the course where the meeting is created';
+$string['privacy:metadata:msteamsapp:wwwroot'] = 'The address of this Moodle site';

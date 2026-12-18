@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Folder module version information
+ * Version information for mod_msteams.
  *
  * @package    mod_msteams
  * @copyright  2020 Center for Learning Management (www.lernmanagement.at)
@@ -25,12 +25,14 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2025060500;
-$plugin->requires  = 2014051200;
+$plugin->version   = 2026121801;
+// Moodle 5.2, required by tiny_teamsmeeting 5.2.3.
+$plugin->requires  = 2026042000;
+$plugin->supported = [502, 502];
 $plugin->component = 'mod_msteams';
-$plugin->cron      = 0;
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release   = '1.6';
+$plugin->release   = '1.7.1';
 $plugin->dependencies = [
-    'tiny_teamsmeeting' => 2023120602,
+    // Provides the signed token and result.php used to receive the meeting link.
+    'tiny_teamsmeeting' => 2026042003,
 ];

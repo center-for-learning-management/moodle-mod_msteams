@@ -16,7 +16,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Define all the backup steps that will be used by the backup_msteams_activity_task
+ * Backup steps for mod_msteams.
  *
  * @package    mod_msteams
  * @copyright  2010 onwards Andrew Davis (mod_url)
@@ -26,34 +26,30 @@
 
 defined('MOODLE_INTERNAL') || die;
 
- /**
- * Define the complete url structure for backup, with file and id annotations
+/**
+ * Defines the backup structure of the activity.
  */
 class backup_msteams_activity_structure_step extends backup_activity_structure_step {
 
+    /**
+     * Defines the backup structure.
+     *
+     * @return backup_nested_element
+     */
     protected function define_structure() {
 
-        //the URL module stores no user info
-
-        // Define each element separated
+        // The module stores no user data.
         $msteams = new backup_nested_element('msteams', array('id'), array(
             'name', 'intro', 'introformat', 'externalurl',
             'timemodified'));
 
-
-        // Build the tree
-        //nothing here for URLs
-
-        // Define sources
+        // Define sources.
         $msteams->set_source_table('msteams', array('id' => backup::VAR_ACTIVITYID));
 
-        // Define id annotations
-        //module has no id annotations
+        // Define file annotations. The intro file area has no itemid.
+        $msteams->annotate_files('mod_msteams', 'intro', null);
 
-        // Define file annotations
-        $msteams->annotate_files('mod_msteams', 'intro', null); // This file area hasn't itemid
-
-        // Return the root element (url), wrapped into standard activity structure
+        // Return the root element, wrapped in the standard activity structure.
         return $this->prepare_activity_structure($msteams);
 
     }

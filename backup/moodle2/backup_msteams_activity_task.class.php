@@ -16,7 +16,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Defines backup_msteams_activity_task class
+ * Backup task for mod_msteams.
  *
  * @package     mod_msteams
  * @category    backup
@@ -30,25 +30,25 @@ defined('MOODLE_INTERNAL') || die;
 require_once($CFG->dirroot . '/mod/msteams/backup/moodle2/backup_msteams_stepslib.php');
 
 /**
- * Provides all the settings and steps to perform one complete backup of the activity
+ * Defines the settings and steps to back up the activity.
  */
 class backup_msteams_activity_task extends backup_activity_task {
 
     /**
-     * No specific settings for this activity
+     * No specific settings.
      */
     protected function define_my_settings() {
     }
 
     /**
-     * Defines a backup step to store the instance data in the url.xml file
+     * Adds the step that stores the instance data in msteams.xml.
      */
     protected function define_my_steps() {
         $this->add_step(new backup_msteams_activity_structure_step('msteams_structure', 'msteams.xml'));
     }
 
     /**
-     * Encodes URLs to the index.php and view.php scripts
+     * Encodes links to index.php and view.php.
      *
      * @param string $content some HTML text that eventually contains URLs to the activity instance scripts
      * @return string the content with the URLs encoded
@@ -58,17 +58,17 @@ class backup_msteams_activity_task extends backup_activity_task {
 
         $base = preg_quote($CFG->wwwroot.'/mod/msteams','#');
 
-        //Access a list of all links in a course
+        // Link to the list of activities in a course.
         $pattern = '#('.$base.'/index\.php\?id=)([0-9]+)#';
         $replacement = '$@URLINDEX*$2@$';
         $content = preg_replace($pattern, $replacement, $content);
 
-        //Access the link supplying a course module id
+        // Link to an activity by course module id.
         $pattern = '#('.$base.'/view\.php\?id=)([0-9]+)#';
         $replacement = '$@URLVIEWBYID*$2@$';
         $content = preg_replace($pattern, $replacement, $content);
 
-        //Access the link supplying an instance id
+        // Link to an activity by instance id.
         $pattern = '#('.$base.'/view\.php\?u=)([0-9]+)#';
         $replacement = '$@URLVIEWBYU*$2@$';
         $content = preg_replace($pattern, $replacement, $content);

@@ -16,7 +16,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Mandatory public API of MS Teams module
+ * Library of functions and constants for mod_msteams.
  *
  * @package    mod_msteams
  * @copyright  2020 Center for Learning Management (www.lernmanagement.at)
@@ -26,14 +26,50 @@
 
 defined('MOODLE_INTERNAL') || die;
 
+/** Default hosts allowed for the meeting link (setting msteams/allowedhosts). */
+define('MSTEAMS_DEFAULT_ALLOWED_HOSTS', "teams.microsoft.com\nteams.live.com\nteams.microsoft.us\ngov.teams.microsoft.us\ndod.teams.microsoft.us");
+
 /**
- * List of features supported in MS Teams module
- * @param string $feature FEATURE_xx constant for requested feature
- * @return mixed True if module supports feature, false if not, null if doesn't know
+ * Returns the hosts allowed for the meeting link, in lowercase.
+ *
+ * @return string[]
+ */
+function msteams_allowed_hosts(): array {
+    $config = get_config('msteams', 'allowedhosts');
+    if ($config === false || trim((string)$config) === '') {
+        $config = MSTEAMS_DEFAULT_ALLOWED_HOSTS;
+    }
+    $hosts = preg_split('/[\s,]+/', strtolower((string)$config), -1, PREG_SPLIT_NO_EMPTY);
+    return array_values(array_unique($hosts));
+}
+
+/**
+ * Checks that a URL is an https link to an allowed Microsoft Teams host.
+ *
+ * @param string|null $url URL to check.
+ * @return bool
+ */
+function msteams_is_valid_url(?string $url): bool {
+    $url = trim((string)$url);
+    if ($url === '' || strlen($url) > 2048 || preg_match('/[\s"\'<>\\\\`]/', $url)) {
+        return false;
+    }
+    $parts = parse_url($url);
+    if ($parts === false || empty($parts['scheme']) || strtolower($parts['scheme']) !== 'https' || empty($parts['host'])
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['port'])) {
+        return false;
+    }
+    return in_array(strtolower($parts['host']), msteams_allowed_hosts(), true);
+}
+
+/**
+ * Returns the features supported by the module.
+ *
+ * @param string $feature FEATURE_xx constant.
+ * @return mixed True if supported, false if not, null if unknown.
  */
 function msteams_supports($feature) {
     switch($feature) {
-        //case FEATURE_MOD_ARCHETYPE:           return MOD_ARCHETYPE_RESOURCE;
         case FEATURE_GROUPS:                  return false;
         case FEATURE_GROUPINGS:               return false;
         case FEATURE_MOD_INTRO:               return true;
@@ -42,15 +78,17 @@ function msteams_supports($feature) {
         case FEATURE_GRADE_OUTCOMES:          return false;
         case FEATURE_BACKUP_MOODLE2:          return true;
         case FEATURE_SHOW_DESCRIPTION:        return true;
+        case FEATURE_MOD_PURPOSE:             return MOD_PURPOSE_COMMUNICATION;
 
         default: return null;
     }
 }
 
 /**
- * This function is used by the reset_course_userdata function in moodlelib.
- * @param $data the data submitted from the reset course.
- * @return array status array
+ * Resets user data on course reset. The module has no user data.
+ *
+ * @param stdClass $data Data submitted from the reset course form.
+ * @return array Status array.
  */
 function msteams_reset_userdata($data) {
 
@@ -61,38 +99,11 @@ function msteams_reset_userdata($data) {
 }
 
 /**
- * List the actions that correspond to a view of this module.
- * This is used by the participation report.
+ * Adds an MS Teams instance.
  *
- * Note: This is not used by new logging system. Event with
- *       crud = 'r' and edulevel = LEVEL_PARTICIPATING will
- *       be considered as view action.
- *
- * @return array
- */
-function msteams_get_view_actions() {
-    return array('view', 'view all');
-}
-
-/**
- * List the actions that correspond to a post of this module.
- * This is used by the participation report.
- *
- * Note: This is not used by new logging system. Event with
- *       crud = ('c' || 'u' || 'd') and edulevel = LEVEL_PARTICIPATING
- *       will be considered as post action.
- *
- * @return array
- */
-function msteams_get_post_actions() {
-    return array('update', 'add');
-}
-
-/**
- * Add url instance.
- * @param object $data
- * @param object $mform
- * @return int new msteams instance id
+ * @param stdClass $data Form data.
+ * @param moodleform_mod|null $mform
+ * @return int New instance id.
  */
 function msteams_add_instance($data, $mform=array()) {
     global $CFG, $DB;
@@ -100,6 +111,9 @@ function msteams_add_instance($data, $mform=array()) {
     require_once($CFG->dirroot.'/mod/url/locallib.php');
 
     $data->externalurl = url_fix_submitted_url($data->externalurl);
+    if (!msteams_is_valid_url($data->externalurl)) {
+        throw new moodle_exception('invalidmeetingurl', 'msteams');
+    }
     $data->timemodified = time();
     $data->id = $DB->insert_record('msteams', $data);
 
@@ -110,16 +124,20 @@ function msteams_add_instance($data, $mform=array()) {
 }
 
 /**
- * Update MS Teams instance.
- * @param object $data
- * @param object $mform
- * @return bool true
+ * Updates an MS Teams instance.
+ *
+ * @param stdClass $data Form data.
+ * @param moodleform_mod|null $mform
+ * @return bool
  */
 function msteams_update_instance($data, $mform) {
     global $CFG, $DB;
 
     require_once($CFG->dirroot.'/mod/url/locallib.php');
     $data->externalurl = url_fix_submitted_url($data->externalurl);
+    if (!msteams_is_valid_url($data->externalurl)) {
+        throw new moodle_exception('invalidmeetingurl', 'msteams');
+    }
     $data->timemodified = time();
     $data->id           = $data->instance;
 
@@ -132,9 +150,10 @@ function msteams_update_instance($data, $mform) {
 }
 
 /**
- * Delete MS Teams instance.
- * @param int $id
- * @return bool true
+ * Deletes an MS Teams instance.
+ *
+ * @param int $id Instance id.
+ * @return bool
  */
 function msteams_delete_instance($id) {
     global $DB;
@@ -144,9 +163,11 @@ function msteams_delete_instance($id) {
     }
 
     $cm = get_coursemodule_from_instance('msteams', $id);
-    \core_completion\api::update_completion_date_event($cm->id, 'msteams', $id, null);
+    if ($cm) {
+        \core_completion\api::update_completion_date_event($cm->id, 'msteams', $id, null);
+    }
 
-    // note: all context files are deleted automatically
+    // Context files are deleted automatically.
 
     $DB->delete_records('msteams', array('id'=>$msteams->id));
 
@@ -154,14 +175,10 @@ function msteams_delete_instance($id) {
 }
 
 /**
- * Given a course_module object, this function returns any
- * "extra" information that may be needed when printing
- * this activity in a course listing.
+ * Returns the information needed to show the activity on the course page.
  *
- * See {@link get_array_of_activities()} in course/lib.php
- *
- * @param object $coursemodule
- * @return cached_cm_info info
+ * @param stdClass $coursemodule
+ * @return cached_cm_info|null
  */
 function msteams_get_coursemodule_info($coursemodule) {
     global $CFG, $DB;
@@ -175,11 +192,11 @@ function msteams_get_coursemodule_info($coursemodule) {
     $info = new cached_cm_info();
     $info->name = $msteam->name;
 
-    //note: there should be a way to differentiate links from normal resources
-    $info->icon = url_guess_icon($msteam->externalurl/*, 24*/);
+    $info->icon = url_guess_icon($msteam->externalurl);
 
     $fullurl = "$CFG->wwwroot/mod/msteams/view.php?id=$coursemodule->id&amp;redirect=1";
-    $info->onclick = "window.open('$fullurl'); return false;";
+    // Open in a new tab without giving the Teams page access to window.opener.
+    $info->onclick = "window.open('$fullurl', '_blank', 'noopener'); return false;";
 
     if ($coursemodule->showdescription) {
         // Convert intro to html. Do not filter cached version, filters run at display time.
@@ -190,10 +207,12 @@ function msteams_get_coursemodule_info($coursemodule) {
 }
 
 /**
- * Return a list of page types
- * @param string $pagetype current page type
- * @param stdClass $parentcontext Block's parent context
- * @param stdClass $currentcontext Current context of block
+ * Returns the page types of the module.
+ *
+ * @param string $pagetype Current page type.
+ * @param stdClass|null $parentcontext Block's parent context.
+ * @param stdClass $currentcontext Current context of block.
+ * @return array
  */
 function msteams_page_type_list($pagetype, $parentcontext, $currentcontext) {
     $module_pagetype = array('mod-msteams-*'=>get_string('page-mod-msteams-x', 'msteams'));
@@ -201,9 +220,11 @@ function msteams_page_type_list($pagetype, $parentcontext, $currentcontext) {
 }
 
 /**
- * Export MS Teams resource contents
+ * Exports the meeting link as course contents.
  *
- * @return array of file content
+ * @param cm_info|stdClass $cm
+ * @param string $baseurl
+ * @return array Empty if the stored URL is not a valid Teams link.
  */
 function msteams_export_contents($cm, $baseurl) {
     global $CFG, $DB;
@@ -215,8 +236,9 @@ function msteams_export_contents($cm, $baseurl) {
     $msteamsrecord = $DB->get_record('msteams', array('id'=>$cm->instance), '*', MUST_EXIST);
 
     $fullurl = $msteamsrecord->externalurl;
-    if (empty($fullurl)) {
-        return null;
+    // Never export an invalid URL. Return an array: core_course_get_contents() counts the result.
+    if (!msteams_is_valid_url($fullurl)) {
+        return [];
     }
 
     $msteam = array();
@@ -239,7 +261,7 @@ function msteams_export_contents($cm, $baseurl) {
 /**
  * Mark the activity completed (if required) and trigger the course_module_viewed event.
  *
- * @param  stdClass $msteams    msteams object
+ * @param  stdClass $msteam     msteams record
  * @param  stdClass $course     course object
  * @param  stdClass $cm         course module object
  * @param  stdClass $context    context object

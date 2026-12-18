@@ -16,6 +16,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
+ * Restore task for mod_msteams.
+ *
  * @package    mod_msteams
  * @subpackage backup-moodle2
  * @copyright  2010 onwards Eloy Lafuente (stronk7) {@link http://stronk7.com} (mod_url)
@@ -25,32 +27,30 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-require_once($CFG->dirroot . '/mod/msteams/backup/moodle2/restore_msteams_stepslib.php'); // Because it exists (must)
+require_once($CFG->dirroot . '/mod/msteams/backup/moodle2/restore_msteams_stepslib.php');
 
 /**
- * url restore task that provides all the settings and steps to perform one
- * complete restore of the activity
+ * Defines the settings and steps to restore the activity.
  */
 class restore_msteams_activity_task extends restore_activity_task {
 
     /**
-     * Define (add) particular settings this activity can have
+     * No specific settings.
      */
     protected function define_my_settings() {
-        // No particular settings for this activity
     }
 
     /**
-     * Define (add) particular steps this activity can have
+     * Adds the structure step.
      */
     protected function define_my_steps() {
-        // url only has one structure step
         $this->add_step(new restore_msteams_activity_structure_step('msteams_structure', 'msteams.xml'));
     }
 
     /**
-     * Define the contents in the activity that must be
-     * processed by the link decoder
+     * Returns the contents processed by the link decoder.
+     *
+     * @return restore_decode_content[]
      */
     static public function define_decode_contents() {
         $contents = array();
@@ -61,8 +61,9 @@ class restore_msteams_activity_task extends restore_activity_task {
     }
 
     /**
-     * Define the decoding rules for links belonging
-     * to the activity to be executed by the link decoder
+     * Returns the link decoding rules of the activity.
+     *
+     * @return restore_decode_rule[]
      */
     static public function define_decode_rules() {
         $rules = array();
@@ -76,10 +77,9 @@ class restore_msteams_activity_task extends restore_activity_task {
     }
 
     /**
-     * Define the restore log rules that will be applied
-     * by the {@link restore_logs_processor} when restoring
-     * url logs. It must return one array
-     * of {@link restore_log_rule} objects
+     * Returns the rules to restore the activity logs.
+     *
+     * @return restore_log_rule[]
      */
     static public function define_restore_log_rules() {
         $rules = array();
@@ -92,14 +92,9 @@ class restore_msteams_activity_task extends restore_activity_task {
     }
 
     /**
-     * Define the restore log rules that will be applied
-     * by the {@link restore_logs_processor} when restoring
-     * course logs. It must return one array
-     * of {@link restore_log_rule} objects
+     * Returns the rules to restore the course logs not linked to an instance (cmid = 0).
      *
-     * Note this rules are applied when restoring course logs
-     * by the restore final task, but are defined here at
-     * activity level. All them are rules not linked to any module instance (cmid = 0)
+     * @return restore_log_rule[]
      */
     static public function define_restore_log_rules_for_course() {
         $rules = array();
